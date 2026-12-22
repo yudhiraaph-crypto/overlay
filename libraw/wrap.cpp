@@ -9,6 +9,14 @@ static uint16_t half(float f){ // float -> half, dengan pembulatan
   uint32_t x; memcpy(&x,&f,4); uint32_t s=(x>>16)&0x8000; int e=((x>>23)&255)-112; uint32_t m=x&0x7fffff;
   if(e<=0){ if(e<-10) return s; m|=0x800000; int sh=14-e; return s|((m+(1u<<(sh-1)))>>sh); }
   if(e>=31) return s|0x7bff; uint32_t h=s|(e<<10)|(m>>13); return h+((m>>12)&1); }
+// piksel panas pada sensor Bayer: jauh lebih terang dari 8 tetangga sewarna -> ganti dengan tetangga paling terang
+static void hotpix(LibRaw*R){
+  uint16_t*d=R->imgdata.rawdata.raw_image; if(!d||R->imgdata.idata.filters<1000) return;
+  auto&S=R->imgdata.sizes; auto&C=R->imgdata.color; int W=S.raw_width,H=S.raw_height,P=S.raw_pitch/2; if(P<W)P=W;
+  int bk=C.black+C.cblack[0]; int thr=(int)(C.maximum-bk)/250; if(thr<8)thr=8;
+  for(int y=2;y<H-2;y++) for(int x=2;x<W-2;x++){ uint16_t*p=d+(size_t)y*P+x; int v=*p; if(v<bk+thr) continue; int m=0;
+    for(int j=-2;j<=2;j+=2) for(int i=-2;i<=2;i+=2) if(i||j){ int q=p[j*P+i]; if(q>m)m=q; }
+    int b=m-bk; if(b<0)b=0; if(v-bk>b*2+thr) *p=m; } }
 extern "C" {
 EMSCRIPTEN_KEEPALIVE uint8_t* lr_alloc(int n){ return (uint8_t*)malloc(n); }
 EMSCRIPTEN_KEEPALIVE void lr_close(){ if(R){delete R;R=0;} if(out){free(out);out=0;} }
@@ -22,7 +30,7 @@ EMSCRIPTEN_KEEPALIVE const char* lr_model(){ return R?R->imgdata.idata.model:"";
 EMSCRIPTEN_KEEPALIVE const char* lr_err(int e){ return libraw_strerror(e); }
 EMSCRIPTEN_KEEPALIVE int lr_process(int halfsize,int maxlong){
   auto&P=R->imgdata.params; P.output_bps=16;P.gamm[0]=P.gamm[1]=1;P.no_auto_bright=1;P.use_camera_wb=1;P.output_color=8;P.highlight=2;P.half_size=halfsize;P.user_qual=3;
-  int e=R->unpack(); if(e)return e; e=R->dcraw_process(); if(e)return e;
+  int e=R->unpack(); if(e)return e; hotpix(R); e=R->dcraw_process(); if(e)return e;
   int w,h,c,b; R->get_mem_image_format(&w,&h,&c,&b);
   uint16_t*im=(uint16_t*)malloc((size_t)w*h*c*2); if(!im)return LIBRAW_UNSUFFICIENT_MEMORY;
   e=R->copy_mem_image(im,w*c*2,0); R->recycle(); if(e){free(im);return e;}

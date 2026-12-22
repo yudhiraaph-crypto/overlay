@@ -61,18 +61,20 @@ vec3 sg(vec3 c){c=max(c,vec3(0.));return mix(12.92*c,1.055*pow(max(c,vec3(1e-6))
 float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 `;
 const FS={
-base:`uniform sampler2D A,B;uniform mat2 M;uniform vec2 U,Z;uniform vec3 G;uniform mat3 K;uniform float ex,raw,sb;
-void main(){vec2 u=gl_FragCoord.xy/S;vec2 s=M*((u-.5)*U)/Z+.5;vec3 c=texture(A,s).rgb*G;float g=exp2(ex);
-if(raw>.5){c=max(c*g,vec3(0.));vec3 q=min(sqrt(c)*.5,vec3(.9995))*1023.;
+base:`uniform sampler2D A,B;uniform mat2 M;uniform vec2 U,Z;uniform vec3 G;uniform mat3 K;uniform float ex,raw,wp;uniform mat3 Q;
+void main(){vec2 u=gl_FragCoord.xy/S;vec2 s=M*((u-.5)*U)/Z+.5;vec3 c=texture(A,s).rgb;float g=exp2(ex);
+if(raw>.5){float y=max(dot(c,W),0.);c=mix(c,vec3(y),smoothstep(.72,1.,y/wp));c=max(c*G*g,vec3(0.));vec3 q=min(sqrt(c)*.5,vec3(.9995))*1023.;
  for(int i=0;i<3;i++){float f=floor(q[i]);c[i]=mix(texelFetch(B,ivec2(int(f),0),0).r,texelFetch(B,ivec2(min(int(f)+1,1023),0),0).r,q[i]-f);}
- float l=dot(c,W);c=max(l+(c-l)*sb,vec3(0.));}
-else c=g>1.?c*g/(1.+c*(g-1.)*.55):c*g;
+ c=max(Q*c,vec3(0.));}
+else{c*=G;c=g>1.?c*g/(1.+c*(g-1.)*.55):c*g;}
 c=max(K*c,vec3(0.));o=vec4(c,1.);}`,
-nr:`uniform sampler2D A;uniform float n,cn,px;
-void main(){vec2 u=gl_FragCoord.xy/S;vec3 c=enc(texture(A,u).rgb);float L=dot(c,W),a=0.,w=0.,z=.012+.09*n;vec3 h=vec3(0.);float hw=0.;
-for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++){vec2 d=vec2(x,y);float e=exp(-dot(d,d)/5.);vec3 q=enc(texture(A,u+d*px/S).rgb);float l=dot(q,W),k=e*exp(-(l-L)*(l-L)/(2.*z*z));a+=l*k;w+=k;
- vec3 r=enc(texture(A,u+d*px*3./S).rgb);float m=dot(r,W),j=e*exp(-(m-L)*(m-L)/.02);h+=(r-m)*j;hw+=j;}
-float N=mix(L,a/w,min(1.,n*1.6));vec3 C=mix(c-L,h/hw,min(1.,cn*1.5));o=vec4(pow(max(N+C,vec3(0.)),vec3(2.2)),1.);}`,
+nr:`uniform sampler2D A,T;uniform float n,cn,px,raw,ke;uniform vec2 ns;
+void main(){vec2 u=gl_FragCoord.xy/S;vec3 c=enc(texture(A,u).rgb);float L=dot(c,W),g=ns.x>0.?dot(enc(textureLod(A,u,1.).rgb),W):L;
+float sg=mix(ns.x,ns.y,smoothstep(.1,.6,g)),z=max(sg*(1.+2.*n),.01+.08*n),zc=.05+2.*sg,a=0.,w=0.,hw=0.,st=mix(1.5,4.5,cn)*px,lv=mix(.3,2.2,cn);vec3 h=vec3(0.);
+if(n>0.)for(int y=-3;y<=3;y++)for(int x=-3;x<=3;x++){vec2 d=vec2(x,y);float l=dot(enc(textureLod(A,u+d*px/S,0.).rgb),W),k=exp(-dot(d,d)/7.-(l-g)*(l-g)/(2.*z*z));a+=l*k;w+=k;}
+if(cn>0.)for(int y=-3;y<=3;y++)for(int x=-3;x<=3;x++){vec2 d=vec2(x,y);vec3 r=enc(textureLod(A,u+d*st/S,lv).rgb);float m=dot(r,W),j=exp(-dot(d,d)/7.-(m-g)*(m-g)/(2.*zc*zc));h+=(r-m)*j;hw+=j;}
+float N=w>.01?mix(L,a/w,min(1.,n*1.7)):L;vec3 C=hw>.01?mix(c-L,h/hw,min(1.,cn*1.8)):c-L;
+if(raw>.5){vec4 t=texelFetch(T,ivec2(int(clamp(N/ke,0.,1.)*1023.),0),0);C=C*t.a+t.rgb*min(ke,2.);}o=vec4(pow(max(N+C,vec3(0.)),vec3(2.2)),1.);}`,
 lum:`uniform sampler2D A;void main(){vec3 c=texture(A,gl_FragCoord.xy/S).rgb;float L=enc(dot(c,W));o=vec4(L,L*L,enc(min(c.r,min(c.g,c.b))),1.);}`,
 blur:`uniform sampler2D A;uniform vec2 d;uniform float r;void main(){vec2 u=gl_FragCoord.xy/S;vec4 a=vec4(0.);float w=0.;for(int i=-9;i<=9;i++){float f=float(i),k=exp(-f*f/(2.*r*r));a+=texture(A,u+d*f/S)*k;w+=k;}o=a/w;}`,
 ab:`uniform sampler2D A;void main(){vec4 m=texture(A,gl_FragCoord.xy/S);float v=max(m.g-m.r*m.r,0.),a=v/(v+.012);o=vec4(a,m.r*(1.-a),m.b,1.);}`,
@@ -104,11 +106,11 @@ g.g-=cT*.06*pow(1.-clamp(Y,0.,1.),2.)*smoothstep(0.,.1,Y);
 if(vig!=0.){vec2 z=((u-crop.xy)/crop.zw*2.-1.);vec2 e=mix(z,z*asp,clamp(vrnd,0.,1.));float p=mix(2.,6.,clamp(-vrnd,0.,1.)),r=pow(pow(abs(e.x),p)+pow(abs(e.y),p),1./p)/1.4142;
  float md=mix(.25,1.05,vmid),f=mix(.03,.6,vfea);float v=smoothstep(md-f,md+f*.6,r);g=vig<0.?g*(1.+vig*v*.95):mix(g,vec3(1.),vig*v);}
 o=vec4(clamp(g,0.,1.),1.);}`,
-fin:`uniform sampler2D A;uniform float am,rd,gra,grs,grr,lo;
+fin:`uniform sampler2D A;uniform float am,rd,gra,grs,grr,lo,nz;
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
 void main(){vec2 u=vec2(gl_FragCoord.x,S.y-gl_FragCoord.y)/S;vec3 g=texture(A,u).rgb;
 if(am>0.){float a=0.,w=0.;for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++){vec2 d=vec2(x,y);float k=exp(-dot(d,d)/(2.*rd*rd));a+=dot(texture(A,u+d*max(rd*.7,.7)/S).rgb,W)*k;w+=k;}
- float e=dot(g,W)-a/w;e*=smoothstep(.002,.02,abs(e));g+=clamp(e*am,-.14,.14);}
+ float e=dot(g,W)-a/w;e*=smoothstep(.002+nz,.02+nz*4.,abs(e));g+=clamp(e*am,-.14,.14);}
 if(gra>0.){vec2 p=u*S/max(S.x,S.y)*lo/(1.+grs*3.);float n=vn(p)+vn(p*2.1+7.)*(.4+grr)-(.7+grr*.5);float Y=dot(g,W);g+=n*gra*.3*(1.-.65*abs(2.*Y-1.));}
 g+=(hash(gl_FragCoord.xy)-.5)/255.;o=vec4(clamp(g,0.,1.),1.);}`};
 
@@ -146,33 +148,35 @@ function pass(name,out,W,H,tex,un){
   gl.viewport(0,0,W,H);const U=n=>n in p.u?p.u[n]:p.u[n]=gl.getUniformLocation(p.p,n);
   gl.uniform2f(U('S'),W,H);let i=0;for(const k in tex){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,tex[k]);gl.uniform1i(U(k),i++)}
   gl.activeTexture(gl.TEXTURE0);
-  for(const k in un){const v=un[k],l=U(k);if(!l)continue;if(typeof v==='number')gl.uniform1f(l,v);else if(k==='M')gl.uniformMatrix2fv(l,false,[v[0],v[2],v[1],v[3]]);else if(k==='K')gl.uniformMatrix3fv(l,false,v);else if(k==='H')gl.uniform3fv(l,v);else gl['uniform'+v.length+'fv'](l,v)}
+  for(const k in un){const v=un[k],l=U(k);if(!l)continue;if(typeof v==='number')gl.uniform1f(l,v);else if(k==='M')gl.uniformMatrix2fv(l,false,[v[0],v[2],v[1],v[3]]);else if(k==='K'||k==='Q')gl.uniformMatrix3fv(l,false,v);else if(k==='H')gl.uniform3fv(l,v);else gl['uniform'+v.length+'fv'](l,v)}
   // gambar besar dikerjakan per pita supaya kartu grafis lemah tidak macet
   const n=Math.ceil(W*H/3e6);if(n<2){gl.drawArrays(gl.TRIANGLES,0,3);return}
   gl.enable(gl.SCISSOR_TEST);for(let j=0;j<n;j++){const y=Math.floor(H*j/n);gl.scissor(0,y,W,Math.floor(H*(j+1)/n)-y);gl.drawArrays(gl.TRIANGLES,0,3);gl.flush()}gl.disable(gl.SCISSOR_TEST);
 }
 const LRU1=[];const toneOf=E=>{const k=JSON.stringify([E.crv,E.pS,E.pD,E.pL,E.pH,E.ps1,E.ps2,E.ps3]);let o=LRU1.find(q=>q.k===k);if(!o){o={k,d:toneLUT(E)};LRU1.push(o);if(LRU1.length>12)LRU1.shift()}return o.d};
-const NOLUT=new Float32Array(1024);
+const NOLUT=new Float32Array(1024),NOTINT=new Float32Array(4096).map((v,i)=>i%4===3?1:0);
 /* s: sumber {bm|half,w,h,turn,lut,sb}; E: edit; geo: {rot,ang,flip}; W,H ukuran hasil; crop: [x,y,w,h] bagian yang terlihat. Mengembalikan kanvas mesin (salin segera). */
 function develop(s,E,geo,W,H,crop){
   if(!glInit())return null;const {gl,cv}=G,v=k=>E[k]??D[k],c=k=>v(k)/100;
   W=Math.max(1,Math.round(W));H=Math.max(1,Math.round(H));if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
   const t=((s.turn||0)+(geo.rot||0))%4,uw=t%2?s.h:s.w,uh=t%2?s.w:s.h,lo=Math.max(W,H);
   let A=target('A',W,H,'mip');
-  pass('base',A,W,H,{A:srcTex(s),B:lutTex('raw',s.lut||NOLUT).t},{M:geoM(t,geo.ang||0,uw,uh,geo.flip),U:[uw,uh],Z:[s.w,s.h],G:wbGain(E),K:calib(E),ex:v('exp'),raw:s.half?1:0,sb:s.sb||1});
-  if(v('nr')||v('cnr')){const N=target('N',W,H,'mip');pass('nr',N,W,H,{A:A.t},{n:c('nr'),cn:c('cnr'),px:Math.max(1,lo/2000)});A=N}
-  const loc=['hi','sh','cla','deh'].some(k=>v(k));
-  if(loc||v('tex')){gl.bindTexture(gl.TEXTURE_2D,A.t);gl.generateMipmap(gl.TEXTURE_2D)}
+  pass('base',A,W,H,{A:srcTex(s),B:lutTex('raw',s.lut||NOLUT).t},{M:geoM(t,geo.ang||0,uw,uh,geo.flip),U:[uw,uh],Z:[s.w,s.h],G:wbGain(E),K:calib(E),ex:v('exp'),raw:s.half?1:0,Q:s.cm||[1,0,0,0,1,0,0,0,1],wp:s.wp||1});
+  // RAW belum dibersihkan kamera: buang noise sesuai kadar noise foto itu sendiri, di atas pengaturan Anda
+  const ns=s.ns||[0,0],dk=ns[0],aN=s.half?clamp((Math.max(dk,ns[1]*.85)-.004)*28,0,.65):0,aC=s.half?clamp(.22+dk*14,.22,1):0,nr=Math.min(1,c('nr')+aN),cn=Math.max(c('cnr'),aC);
+  if(s.half||nr>0||cn>0){const N=target('N',W,H,'mip');gl.bindTexture(gl.TEXTURE_2D,A.t);gl.generateMipmap(gl.TEXTURE_2D);pass('nr',N,W,H,{A:A.t,T:lutTex('tint',s.tn||NOTINT).t},{raw:s.half?1:0,ke:2**(v('exp')*.36),n:nr,cn,px:s.half?1:Math.max(1,lo/2000),ns});A=N}
+  const dt=s.half?clamp(1-(Math.max(ns[0],ns[1]*.85)-.006)*60,0,1):0,un0={cla:.09*dt,tex:.14*dt},loc=dt>0||['hi','sh','cla','deh'].some(k=>v(k)),tx=v('tex')||dt>0;
+  if(loc||tx){gl.bindTexture(gl.TEXTURE_2D,A.t);gl.generateMipmap(gl.TEXTURE_2D)}
   const f=Math.min(1,400/lo),w=Math.max(2,Math.round(W*f)),h=Math.max(2,Math.round(H*f)),a=target('s1',w,h),b=target('s2',w,h);
   if(loc){const r=4.5*Math.max(w,h)/400,z={r:Math.max(.6,r)};
     pass('lum',a,w,h,{A:A.t},{});pass('blur',b,w,h,{A:a.t},{...z,d:[1,0]});pass('blur',a,w,h,{A:b.t},{...z,d:[0,1]});pass('ab',b,w,h,{A:a.t},{});pass('blur',a,w,h,{A:b.t},{...z,d:[1,0]});pass('blur',b,w,h,{A:a.t},{...z,d:[0,1]})}
-  let C=b;if(v('tex')){const f2=Math.min(1,1000/lo),x=Math.round(W*f2),y=Math.round(H*f2),r=Math.max(.5,2*Math.max(x,y)/1000);const m=target('t1',x,y),n=target('t2',x,y);C=n;pass('lum',n,x,y,{A:A.t},{});pass('blur',m,x,y,{A:n.t},{r,d:[1,0]});pass('blur',n,x,y,{A:m.t},{r,d:[0,1]})}
+  let C=b;if(tx){const f2=Math.min(1,1000/lo),x=Math.round(W*f2),y=Math.round(H*f2),r=Math.max(.5,2*Math.max(x,y)/1000);const m=target('t1',x,y),n=target('t2',x,y);C=n;pass('lum',n,x,y,{A:A.t},{});pass('blur',m,x,y,{A:n.t},{r,d:[1,0]});pass('blur',n,x,y,{A:m.t},{r,d:[0,1]})}
   const H8=[];let hs=0;for(let i=0;i<8;i++)for(const k of ['hue','sat','lum']){const q=c(k+i);H8.push(q);if(q)hs=1}
   const gr=z=>[v('g'+z+'h')/360,c('g'+z+'s'),c('g'+z+'l')],gd=['S','M','H','G'].some(z=>v('g'+z+'s')||v('g'+z+'l'))?1:0,cr=crop||[0,0,1,1],cw=cr[2]*W,ch=cr[3]*H,cm=Math.min(cw,ch);
   const o=target('o',W,H,'10');
-  const un={H:H8,hsl:hs,grd:gd,gS:gr('S'),gM:gr('M'),gH:gr('H'),gG:gr('G'),crop:cr,asp:[cw/cm,ch/cm],bw:v('bw')};for(const k of ['con','hi','sh','wh','bl','vib','sat','tex','cla','deh','vig','vmid','vfea','vrnd','cT','gBl','gBa'])un[k]=c(k);
+  const un={H:H8,hsl:hs,grd:gd,gS:gr('S'),gM:gr('M'),gH:gr('H'),gG:gr('G'),crop:cr,asp:[cw/cm,ch/cm],bw:v('bw')};for(const k of ['con','hi','sh','wh','bl','vib','sat','tex','cla','deh','vig','vmid','vfea','vrnd','cT','gBl','gBa'])un[k]=c(k)+(un0[k]||0);
   pass('main',o,W,H,{A:A.t,B:loc?b.t:b.t,C:C.t,T:lutTex('tone',toneOf(E)).t},un);
-  pass('fin',null,W,H,{A:o.t},{am:c('shp')*2.2+(s.half?.35:0),rd:v('shr')*Math.max(.6,Math.min(1.5,lo/1800)),gra:c('gra'),grs:c('grs'),grr:c('grr'),lo:Math.min(lo,1500)});
+  pass('fin',null,W,H,{A:o.t},{am:c('shp')*2.2+(s.half?.3+.35*dt:0),rd:v('shr')*Math.max(.6,Math.min(1.5,lo/1800)),gra:c('gra'),grs:c('grs'),grr:c('grr'),lo:Math.min(lo,1500),nz:(ns[0]+ns[1])*.35});
   if(gl.isContextLost())throw Error('Memori grafis habis');
   return cv;
 }
@@ -180,21 +184,52 @@ function develop(s,E,geo,W,H,crop){
 /* ---------- RAW: samakan tampilan awal dengan JPEG kamera ---------- */
 const h2f=(()=>{let T;return ()=>{if(!T){T=new Float32Array(65536);for(let i=0;i<65536;i++){const s=i>>15?-1:1,e=i>>10&31,m=i&1023;T[i]=s*(e?2**(e-25)*(1024+m):m*2**-24)}}return T}})();
 const lin=x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4;
-function matchCam(o,cam){ // o: {w,h,data}; cam: ImageData JPEG kamera atau null
-  const T=h2f(),n=o.w*o.h,st=Math.max(1,Math.floor(n/40000)),R=[];
-  for(let i=0;i<n;i+=st){const j=i*3;R.push(Math.max(0,T[o.data[j]]*.2126+T[o.data[j+1]]*.7152+T[o.data[j+2]]*.0722))}
+const LW=[.2126,.7152,.0722],lum3=(a,i=0)=>a[i]*LW[0]+a[i+1]*LW[1]+a[i+2]*LW[2];
+/* o: {w,h,data} RAW linear; cam: ImageData JPEG kamera (atau null), turn: putarannya. Hasil: kurva terang, matriks warna, koreksi rona per tingkat terang */
+function matchCam(o,cam,turn=0){
+  const T=h2f(),n=o.w*o.h,d=o.data,gx=o.w>=o.h?48:32,gy=o.w>=o.h?32:48,nb=gx*gy;let RB=null,CB=null;
+  if(cam){const cw=turn%2?cam.height:cam.width,ch=turn%2?cam.width:cam.height;
+    if(Math.abs(Math.log(cw/ch*o.h/o.w))<.025){ // rata-rata per blok, supaya beda beberapa piksel tidak berpengaruh
+      RB=new Float64Array(nb*3);CB=new Float64Array(nb*3);const rn=new Float64Array(nb),cn=new Float64Array(nb),st=Math.max(1,Math.floor(Math.sqrt(n/250000)));
+      for(let y=0;y<o.h;y+=st)for(let x=0;x<o.w;x+=st){const b=(y*gy/o.h|0)*gx+(x*gx/o.w|0),j=(y*o.w+x)*3;for(let k=0;k<3;k++)RB[b*3+k]+=T[d[j+k]];rn[b]++}
+      const W=cam.width,H=cam.height;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const su=(x+.5)/W,sv=(y+.5)/H,u=turn===1?1-sv:turn===2?1-su:turn===3?sv:su,v=turn===1?su:turn===2?1-sv:turn===3?1-su:sv,b=(v*gy|0)*gx+(u*gx|0),j=(y*W+x)*4;for(let k=0;k<3;k++)CB[b*3+k]+=lin(cam.data[j+k]/255);cn[b]++}
+      for(let b=0;b<nb;b++)for(let k=0;k<3;k++){RB[b*3+k]/=rn[b]||1;CB[b*3+k]/=cn[b]||1}
+    }
+  }
+  const st=Math.max(1,Math.floor(n/40000)),R=[];
+  for(let i=0;i<n;i+=st){const j=i*3;R.push(Math.max(0,T[d[j]]*LW[0]+T[d[j+1]]*LW[1]+T[d[j+2]]*LW[2]))}
   let pts=[[0,0]];
-  if(cam){const J=[],d=cam.data;for(let i=0;i<d.length;i+=4)J.push(lin(d[i]/255)*.2126+lin(d[i+1]/255)*.7152+lin(d[i+2]/255)*.0722);
+  if(cam){const J=[],e=cam.data;for(let i=0;i<e.length;i+=4)J.push(lin(e[i]/255)*LW[0]+lin(e[i+1]/255)*LW[1]+lin(e[i+2]/255)*LW[2]);
     const a=Float32Array.from(R).sort(),b=Float32Array.from(J).sort(),q=(z,f)=>z[Math.min(z.length-1,Math.floor(f*z.length))];
     for(const f of [.01,.03,.07,.13,.2,.3,.4,.5,.6,.7,.8,.87,.93,.965,.985,.995]){const u=Math.sqrt(q(a,f)),v=q(b,f)**(1/2.2),l=pts[pts.length-1];if(u-l[0]<.012||v<=l[1])continue;pts.push([u,v]);if(v>.985)break}
   }
   if(pts.length<4)pts=[[0,0],[.1,.11],[.3,.45],[.5,.74],[.7,.92],[.85,1]];
   const L=pts[pts.length-1],K=pts[pts.length-2],sl=clamp((L[1]-K[1])/(L[0]-K[0])*.75,.35,1.6),f=spline(pts),lut=new Float32Array(1024);
   for(let i=0;i<1024;i++){const u=i/1023*2,v=u<=L[0]?f(u):L[1]+(u-L[0])*sl;lut[i]=Math.max(0,v)**2.2}
-  let sb=1.12;
-  if(cam){const g=x=>{const u=clamp(Math.sqrt(Math.max(0,x))*511.5,0,1023);return Math.min(1,lut[u|0]**(1/2.2))};let a=0,b=0,m=0;for(let i=0;i<n;i+=st){const j=i*3,r=g(T[o.data[j]]),e=g(T[o.data[j+1]]),c=g(T[o.data[j+2]]);a+=Math.max(r,e,c)-Math.min(r,e,c);m++}
-    const d=cam.data;let k=0;for(let i=0;i<d.length;i+=4){b+=(Math.max(d[i],d[i+1],d[i+2])-Math.min(d[i],d[i+1],d[i+2]))/255;k++}sb=clamp((b/k)/Math.max(.004,a/m),.85,1.5)}
-  return {lut,sb};
+  const g=x=>lut[clamp(Math.sqrt(Math.max(0,x))*511.5,0,1023)|0],satM=s=>[0,1,2].map(i=>[0,1,2].map(j=>(1-s)*LW[j]+(i===j?s:0)));let M=satM(1.12);
+  const tn=new Float32Array(4096).map((v,i)=>i%4===3?1:0);
+  if(RB){ // 1) matriks warna: warna dasar RAW dibuat sama dengan warna kamera, abu-abu tetap abu-abu
+    const px=[];for(let b=0;b<nb;b++){const x=[0,1,2].map(k=>g(RB[b*3+k])),y=[CB[b*3],CB[b*3+1],CB[b*3+2]];if(Math.max(...y)<.9&&Math.max(...x)<1)px.push([x,y,1/(lum3(y)+.05)**1.5])}
+    if(px.length>nb*.25){
+      const m=[0,1,2].map(i=>{const p=(i+1)%3,q=(i+2)%3;let a=0,b=0,c=0,d=0,e=0,t=0;for(const [x,y,w] of px){const u=x[p]-x[i],v=x[q]-x[i],z=y[i]-x[i];a+=w*u*u;b+=w*u*v;c+=w*v*v;d+=w*u*z;e+=w*v*z;t+=w*lum3(x)**2}
+        const la=.08*t+1e-9;a+=la;c+=la;const D=a*c-b*b,mp=clamp((d*c-e*b)/D,-.35,.12),mq=clamp((a*e-b*d)/D,-.35,.12),r=[0,0,0];r[p]=mp;r[q]=mq;r[i]=1-mp-mq;return r});
+      M=m;
+      // 2) per tingkat terang: saturasi dan rona sisa (terutama bagian gelap) mengikuti kamera
+      const en=v=>Math.max(0,v)**(1/2.2),P=px.map(([x,y])=>{const c=M.map(r=>en(r[0]*x[0]+r[1]*x[1]+r[2]*x[2])),e=y.map(en),l=lum3(c),k=lum3(e);return [en(lum3(x)),c.map(v=>v-l),e.map(v=>v-k)]}),B=[];
+      for(let q=0;q<=10;q++){const ce=q/10;let sw=0,sxx=0,sxy=0;const mx=[0,0,0],my=[0,0,0];for(const [l,x,y] of P){const w=Math.exp(-((l-ce)**2)/.0128);sw+=w;for(let k=0;k<3;k++){mx[k]+=w*x[k];my[k]+=w*y[k]}}
+        const S=sw+1e-6,ax=mx.map(v=>v/S),ay=my.map(v=>v/S);for(const [l,x,y] of P){const w=Math.exp(-((l-ce)**2)/.0128);for(let k=0;k<3;k++){sxx+=w*(x[k]-ax[k])**2;sxy+=w*(x[k]-ax[k])*(y[k]-ay[k])}}
+        const rg=.0015*(sw+4),sat=clamp((sxy+rg)/(sxx+rg),.55,1.5),f=sw/(sw+8);B.push([...[0,1,2].map(k=>clamp((ay[k]-sat*ax[k])*f,-.07,.07)),1+(sat-1)*f])}
+      for(let i=0;i<1024;i++){const t=i/1023*10,a=Math.min(9,t|0),f=t-a;for(let k=0;k<4;k++)tn[i*4+k]=B[a][k]*(1-f)+B[a+1][k]*f}
+    }
+  }
+  return {lut,tn,cm:[0,1,2].flatMap(j=>M.map(r=>r[j]))}; // matriks ditulis kolom demi kolom
+}
+// kadar noise (gelap, terang) pada ukuran gambar ini, dari bagian yang paling rata
+function noiseOf(o,lut){ // simpangan tiap petak kecil; petak paling rata mewakili noise, bukan tekstur
+  const T=h2f(),d=o.data,B=[[],[]],N=12,y=(a,b)=>{const j=(b*o.w+a)*3,u=clamp(Math.sqrt(Math.max(0,T[d[j]]*LW[0]+T[d[j+1]]*LW[1]+T[d[j+2]]*LW[2]))*511.5,0,1022),f=u|0;return (lut[f]+(lut[f+1]-lut[f])*(u-f))**(1/2.2)};
+  if(o.w<64||o.h<64)return [0,0];const s=Math.max(N+2,Math.sqrt(o.w*o.h/2500));
+  for(let py=1;py<o.h-N-1;py+=s)for(let px=1;px<o.w-N-1;px+=s){const a=px|0,b=py|0;let m=0,v=0;for(let q=0;q<N;q++)for(let p=0;p<N;p++){const c=y(a+p,b+q),e=c-(y(a+p-1,b+q)+y(a+p+1,b+q)+y(a+p,b+q-1)+y(a+p,b+q+1))/4;m+=c;v+=e*e}m/=N*N;if(m>.03&&m<.93)B[m<.35?0:1].push(Math.sqrt(v/(N*N)/1.25))}
+  const r=B.map(b=>b.length<25?null:b.sort((p,q)=>p-q)[b.length*.1|0]);return [Math.min(.12,r[0]??r[1]??0),Math.min(.08,r[1]??r[0]??0)];
 }
 function kelvin(info){ // suhu warna as-shot dari pengali kamera
   try{const n=[1/info[3],1/info[4],1/info[5]],m=info.slice(7,16),[a,b,c,d,e,f,g,h,i]=m,A=e*i-f*h,B=f*g-d*i,C=d*h-e*g,det=a*A+b*B+c*C;if(!det)return 0;

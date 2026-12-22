@@ -3,7 +3,7 @@ const $=i=>document.getElementById(i);
 const R=[['asli','Asli',0,''],['3:4','3:4',3/4,'Feed'],['4:5','4:5',4/5,'Feed'],['1:1','1:1',1,'Kotak'],['9:16','9:16',9/16,'Story'],['1.91:1','1.91:1',1080/566,'Lebar'],['2:3','2:3',2/3,'4R'],['3:2','3:2',3/2,''],['4:3','4:3',4/3,''],['16:9','16:9',16/9,'']];
 const ratio=k=>R.find(r=>r[0]===k)[2];
 const RAWX=/\.(cr2|cr3|crw|nef|nrw|arw|sr2|srf|dng|raf|orf|rw2|pef|srw|raw|3fr|iiq|erf|mrw|rwl|gpr|kdc|dcr)$/i,IMGX=/\.(jpe?g|png|webp|avif|heic|heif|bmp|gif)$/i;
-const S={k:'3:4',fit:'cover',bg:'blur',raw:'full',guide:false,more:[],res:'1080',resA:'0',fmt:'jpeg',q:92,suf:'_overlay',dest:'zip',pick:{},jenis:'',step:'preset',scope:'one',flt:'all'};
+const S={k:'3:4',fit:'cover',bg:'blur',raw:'full',guide:false,more:[],res:'1080',resA:'0',fmt:'jpeg',q:92,suf:'_overlay',dest:'zip',pick:{},jenis:'',wbp:false,step:'preset',scope:'one',flt:'all'};
 try{const o=JSON.parse(localStorage.getItem('tempel-overlay')||'{}');for(const k in S)if(k in o&&typeof o[k]===typeof S[k])S[k]=o[k];if(!R.some(r=>r[0]===S.k))S.k='3:4';if(!/^(full|cam)$/.test(S.raw))S.raw='full';S.step='preset';S.scope='one';S.flt='all'}catch(e){}
 const keep=()=>{try{localStorage.setItem('tempel-overlay',JSON.stringify(S))}catch(e){}};
 let ovs=[],photos=[],presets=[],sel=-1,busy=false,stop=false,cur=null,uid=1;
@@ -68,7 +68,7 @@ function scaled(ps,p){
   if(!ps)return {};const a=ps.amt/100,o={};
   for(const k in ps.e){const v=ps.e[k];
     if(k==='crv'){o.crv={};for(const c in v)o.crv[c]=v[c].map(([x,y])=>[x,clamp(x+(y-x)*a,0,255)])}
-    else if(k==='K'){if(p&&p.K)o.temp=clamp(1e8*(1/p.K-1/v)/1.69/1e2*a,-100,100)}
+    else if(k==='K'){if(p&&p.K&&(S.wbp||/^lr/.test(ps.id||'')))o.temp=clamp(1e8*(1/p.K-1/v)/1.69/1e2*a,-100,100)}
     else if(NOSCALE.test(k))o[k]=a?v:D[k];
     else if(k in D)o[k]=clamp(D[k]+(v-D[k])*a,SL[k][1],SL[k][2])}
   return o;
@@ -165,10 +165,11 @@ async function readSrc(p,long,mode){
   const buf=await p.file.arrayBuffer(),b=new Uint8Array(buf);scan(p,b);
   if(mode==='full'&&!p.fell){
     try{
-      const small=p.lut?null:await camera(p,b,420,true),cd=small&&pix(small,360);if(small)small.bm.close();
+      const small=p.lut?null:await camera(p,b,420,true),cd=small&&pix(small,360),ct=small?small.turn:0;if(small)small.bm.close();
       const o=await libraw(buf,2,Math.min(long,99999));setSens(p,o.info);
-      if(!p.lut)Object.assign(p,matchCam(o,cd));
-      return {half:o.data,w:o.w,h:o.h,turn:0,lut:p.lut,sb:p.sb,how:'data RAW'};
+      if(!p.lut)Object.assign(p,matchCam(o,cd,ct));
+      const mu=o.info.slice(3,6),wp=mu[1]>0?mu[1]/Math.max(...mu):1; // batas jenuh kanal hijau
+      return {half:o.data,w:o.w,h:o.h,turn:0,lut:p.lut,cm:p.cm,tn:p.tn,wp,ns:noiseOf(o,p.lut),how:'data RAW'};
     }catch(e){p.fell=lrDead||e.message;const c=await camera(p,new Uint8Array(await p.file.arrayBuffer()),long);if(c)return {...c,how:'JPEG kamera'};throw e}
   }
   const c=await camera(p,b,long);if(c)return {...c,how:'JPEG kamera'};
@@ -406,6 +407,7 @@ const DEM=el('canvas');DEM.width=DEM.height=150; // gambar pengganti selama belu
 {const c=DEM.getContext('2d'),g=c.createLinearGradient(0,0,0,150);g.addColorStop(0,'#8fb7d8');g.addColorStop(.45,'#e9d3b0');g.addColorStop(.5,'#3c7a5c');g.addColorStop(1,'#1c4236');c.fillStyle=g;c.fillRect(0,0,150,150);c.fillStyle='#c98f6a';c.beginPath();c.arc(75,72,26,0,7);c.fill();c.fillStyle='#c0392b';c.beginPath();c.ellipse(75,142,48,46,0,0,7);c.fill()}
 let presTok=0,presIO=null;
 function presUI(){
+  $('wbpW').hidden=!presets.some(q=>q.e.K);$('wbp').checked=S.wbp;
   const p=photos[sel],on=p&&p.ps?p.ps.id:'';$('amtW').hidden=!(p&&p.ps);if(p&&p.ps){$('amtL').textContent='Kekuatan: '+p.ps.name;$('amt').value=p.ps.amt;$('amtO').textContent=p.ps.amt+'%'}
   for(const b of $('pres').querySelectorAll('.o'))b.setAttribute('aria-pressed',b.dataset.id===on);
   for(const b of $('scope').children){const v=b.dataset.v,n=photos.filter(q=>q.fl).length;b.setAttribute('aria-pressed',S.scope===v);if(v==='flag')b.textContent=`Ditandai (${n})`;if(v==='all')b.textContent=`Semua (${photos.length})`}
@@ -441,7 +443,7 @@ async function importPresets(files){
   }
   presets.sort((a,b)=>a.name.localeCompare(b.name,'id',{numeric:true}));
   say(ok?`${ok} preset masuk.`+(bad?` ${bad} file dilewati karena tidak berisi pengaturan yang dikenal.`:''):'Tidak ada pengaturan preset yang bisa dibaca dari file itu.',!ok);
-  $('preWarn').hidden=!warn.size;$('preWarn').textContent='Sebagian preset memakai '+[warn.has('masker')?'masker':'',warn.has('profil')?'profil warna Adobe':''].filter(Boolean).join(' dan ')+'. Bagian itu tidak ikut, jadi hasilnya bisa berbeda dari Lightroom.';
+  $('wbpW').hidden=!presets.some(q=>q.e.K);$('preWarn').hidden=!warn.size;$('preWarn').textContent='Sebagian preset memakai '+[warn.has('masker')?'masker':'',warn.has('profil')?'profil warna Adobe':''].filter(Boolean).join(' dan ')+'. Bagian itu tidak ikut, jadi hasilnya bisa berbeda dari Lightroom.';
   presList();
 }
 $('savePre').onclick=()=>{$('nameF').hidden=!$('nameF').hidden;if(!$('nameF').hidden)$('nameI').focus()};
@@ -564,6 +566,7 @@ const set=(id,fn)=>$(id).onchange=()=>{fn($(id).value);refresh()};
 set('bg',v=>S.bg=v);set('fmt',v=>S.fmt=v);set('dest',v=>S.dest=v);set('res',v=>S.k==='asli'?S.resA=v:S.res=v);
 $('raw').onchange=()=>{S.raw=$('raw').value;keep();if(S.raw==='full'&&!lrDead)for(const p of photos)p.fell='';show()};
 $('q').oninput=()=>{S.q=+$('q').value;$('qO').textContent=S.q;keep()};$('suf').oninput=()=>{S.suf=$('suf').value;keep()};
+$('wbp').onchange=()=>{S.wbp=$('wbp').checked;keep();for(const p of photos)if(p.ps&&p.ps.e.K)dirty(p);syncEdit();paint()};
 $('guide').onchange=()=>{S.guide=$('guide').checked;keep();paint()};
 $('steps').onclick=e=>{const b=e.target.closest('button');if(b)setStep(b.dataset.s)};$('nextS').onclick=()=>setStep(ORDER[ORDER.indexOf(S.step)+1]);
 $('zoom').oninput=()=>{if(cur){place(cur.p,S.k).z=$('zoom').value/100;paint()}};
