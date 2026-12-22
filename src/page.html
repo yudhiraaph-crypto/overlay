@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Tempel Overlay Massal</title>
+<meta name="claude:search" content="Alat edit foto dan tempel overlay massal. Buka satu folder foto RAW atau JPEG, pakai preset Lightroom (XMP, lrtemplate, DNG) ke satu foto, foto yang ditandai, atau semua, atur cahaya, warna, kurva dan efek, lalu tempel overlay PNG ukuran Instagram dan unduh dalam ZIP. Tampilan lime dan navy. Mirip Lightroom sederhana, batch watermark, atau twibbon massal.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f7fc,#050b1a);--card:light-dark(#fff,#0f1a33);--soft:light-dark(#e9eff7,#1a2744);--line:light-dark(#d9e2ee,#2a395a);--ink:light-dark(#0f1a30,#f3f7fc);--mute:light-dark(#526077,#a3b1c9);--lime:#c8f53c;--limeink:#0f1a30;--solid:light-dark(#111d38,#f3f7fc);--solidink:light-dark(#fff,#0f1a30);--on:light-dark(#7fb000,#c8f53c);--bad:light-dark(#b3261e,#ff9c93);--sh:0 4px 16px light-dark(rgba(20,40,80,.10),rgba(0,0,0,.35));--glowA:light-dark(rgba(200,245,60,.45),rgba(200,245,60,.16));--glowB:light-dark(rgba(120,190,240,.35),rgba(30,90,160,.3))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:500 15px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;min-height:100vh;background:radial-gradient(420px 420px at -40px 190px,var(--glowA),transparent 70%) no-repeat,radial-gradient(560px 560px at calc(100% + 120px) 620px,var(--glowB),transparent 70%) no-repeat,var(--bg)}
+h1,h2,h3,p{margin:0}h1{font-size:18px;font-weight:700;letter-spacing:-.01em;white-space:nowrap}h2{font-size:15px;font-weight:700}h3{font-size:14px;font-weight:700}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+[hidden]{display:none!important}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible,label:focus-within{outline:3px solid light-dark(#5b8c00,#c8f53c);outline-offset:2px}
+.small{font-size:13px;color:var(--mute)}
+.btn{white-space:nowrap;min-height:44px;padding:8px 18px;border-radius:99px;background:var(--card);box-shadow:var(--sh);font-weight:600;display:inline-flex;gap:8px;align-items:center;justify-content:center;text-align:center;border:1px solid light-dark(transparent,var(--line))}
+.lime{background:var(--lime);color:var(--limeink);border-color:transparent}
+.btn:disabled,.ib:disabled{opacity:.4;cursor:not-allowed}
+.btn[aria-pressed=true]{background:var(--lime);color:var(--limeink)}
+.ib{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--card);box-shadow:var(--sh);flex:none;border:1px solid light-dark(transparent,var(--line))}
+.card{background:var(--card);border-radius:24px;box-shadow:var(--sh);border:1px solid light-dark(transparent,var(--line))}
+.seg{display:flex;background:var(--soft);border-radius:99px;padding:3px}
+.seg button{flex:1;min-height:40px;border-radius:99px;padding:4px 8px;font-weight:600;font-size:14px;color:var(--mute);white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--solid);color:var(--solidink)}.seg button:disabled{opacity:.45}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--card);border-bottom:1px solid var(--line)}
+header>div{max-width:1400px;margin:auto;padding:8px 16px;display:flex;align-items:center;gap:12px}
+.grow{flex:1}
+.mark{width:36px;height:36px;border-radius:11px;background:var(--lime);position:relative;flex:none}
+.mark::before,.mark::after{content:"";position:absolute;border-radius:4px;width:15px;height:18px}
+.mark::before{left:7px;top:7px;background:#111d38}.mark::after{right:6px;bottom:6px;border:2px solid #111d38;background:rgba(255,255,255,.65)}
+#steps{display:flex;gap:4px}
+#steps button{min-height:44px;border-radius:99px;padding:0 18px;font-weight:600;color:var(--mute);display:flex;gap:8px;align-items:center}
+#steps button[aria-current=step]{background:var(--soft);color:var(--ink)}
+.row1{max-width:1400px;margin:auto;padding:14px 16px 4px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;min-height:62px;align-items:center}
+.row1 button{flex:none}
+</style>
+<header><div><span class="mark"></span><h1>Tempel Overlay</h1><span class="grow"></span>
+<nav id="steps" aria-label="Langkah kerja">
+<button data-s="preset"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="9" r="6"/><circle cx="15" cy="15" r="6"/></svg>Preset</button>
+<button data-s="edit"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h3M13 17h7"/><circle cx="16" cy="7" r="2.6"/><circle cx="10" cy="17" r="2.6"/></svg>Edit</button>
+<button data-s="overlay"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 15h16"/></svg>Overlay</button>
+<button data-s="unduh"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Unduh</button></nav>
+<span class="grow"></span>
+<button class="btn" id="demo">Coba contoh</button>
+<button class="ib" id="theme" aria-label="Ganti tema terang atau gelap"><svg class="i" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg></button></div></header>
+<div class="row1" id="tools" role="toolbar" aria-label="Alat edit">
+<button class="ib" id="undo" aria-label="Urungkan"><svg class="i" viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 6 6"/></svg></button>
+<button class="ib" id="redo" aria-label="Ulangi"><svg class="i" viewBox="0 0 24 24"><path d="m15 7 5 5-5 5M20 12H10a6 6 0 0 0-6 6"/></svg></button>
+<button class="btn" id="before">Tahan: lihat asli</button>
+<button class="btn" id="copyFlag">Salin edit ke ditandai</button>
+<button class="btn" id="copyAll">Salin edit ke semua</button>
+<button class="btn" id="resetE">Hapus edit foto ini</button></div>
+
+<style>
+.app{max-width:1400px;margin:auto;padding:10px 16px 32px;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
+.left{display:grid;gap:14px}
+.stage{padding:12px}
+.top{display:flex;align-items:center;gap:8px;padding:0 4px 10px;min-height:44px}
+.top>div{flex:1}.top b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.star[aria-pressed=true]{background:var(--lime);color:var(--limeink)}.star[aria-pressed=true] svg{fill:currentColor}
+.view{height:min(62vh,700px);min-height:300px;border-radius:16px;background:var(--soft);display:grid;place-items:center;overflow:hidden;position:relative}
+.view canvas{display:block;touch-action:none;cursor:grab;border-radius:4px}.view canvas:active{cursor:grabbing}.view.pick canvas{cursor:crosshair}
+.view.over{outline:3px dashed var(--on);outline-offset:-6px}
+.empty{text-align:center;padding:20px;max-width:440px;display:grid;gap:14px;justify-items:center}
+.empty strong{font-size:27px;line-height:1.15;font-weight:700;letter-spacing:-.02em}
+.empty div{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.wait{position:absolute;left:12px;bottom:12px;background:var(--solid);color:var(--solidink);border-radius:99px;padding:6px 14px;font-size:13px;font-weight:600}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:12px}
+.acts .z span{flex:none}.acts .z{flex:1 1 170px;display:flex;gap:10px;align-items:center}
+input[type=range]{appearance:none;-webkit-appearance:none;background:none;width:100%;height:30px;margin:0;touch-action:pan-y;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:9px;background:var(--tr,var(--line))}
+input[type=range]::-moz-range-track{height:6px;border-radius:9px;background:var(--tr,var(--line))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:#fff;border:5px solid light-dark(#111d38,#c8f53c);box-shadow:0 1px 4px rgba(10,20,50,.3)}
+input[type=range]::-moz-range-thumb{width:10px;height:10px;border-radius:50%;background:#fff;border:5px solid light-dark(#111d38,#c8f53c)}
+.strip{padding:12px}
+.sh{display:flex;gap:8px;align-items:center;padding:0 4px 8px;flex-wrap:wrap}@media(max-width:480px){.sh .btn{padding:6px 11px;min-height:40px;font-size:13px}.sh{gap:6px}}.sh h2{white-space:nowrap}
+.chips{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:0 4px 6px}
+.chips button{flex:none;min-height:36px;border-radius:99px;padding:0 13px;background:var(--soft);font-weight:600;font-size:13px}.chips button[aria-pressed=true]{background:var(--solid);color:var(--solidink)}
+.ths{display:flex;gap:8px;overflow-x:auto;padding:4px}
+.th{position:relative;flex:none;width:96px}
+.th>.o{width:96px;height:96px;border-radius:14px;overflow:hidden;background:var(--soft);display:grid;place-items:center;padding:0;font-size:13px;color:var(--mute)}
+.th[data-on]>.o{outline:3px solid var(--on);outline-offset:1px}
+.th canvas{width:100%;height:100%;object-fit:cover;display:block}
+.th .x,.th .s{position:absolute;top:0;width:34px;height:34px;display:grid;place-items:center;color:#fff}.th .x{right:0}.th .s{left:0}
+.th .x svg,.th .s svg{background:rgba(10,18,36,.7);border-radius:50%;padding:4px;width:23px;height:23px}
+.th .s[aria-pressed=true] svg{background:var(--lime);color:#0f1a30;fill:currentColor}
+.tag{position:absolute;left:5px;bottom:5px;border-radius:99px;background:rgba(10,18,36,.8);color:#fff;font-size:11px;font-weight:700;padding:1px 7px;pointer-events:none}
+.tag.ok{background:var(--lime);color:var(--limeink)}.tag.no{background:#b3261e}
+.dot{position:absolute;right:7px;bottom:8px;width:10px;height:10px;border-radius:50%;background:var(--lime);border:2px solid #0f1a30;pointer-events:none}
+</style>
+<div class="app">
+<main class="left">
+ <section class="card stage">
+  <div class="top"><div><b id="pname">Belum ada foto</b><span class="small" id="pinfo">Buka satu folder, atau pilih beberapa foto</span></div>
+   <button class="ib star" id="star" aria-label="Tandai foto ini" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/></svg></button>
+   <button class="ib" id="prev" aria-label="Foto sebelumnya"><svg class="i" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+   <button class="ib" id="next" aria-label="Foto berikutnya"><svg class="i" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div>
+  <div class="view" id="view">
+   <div class="empty" id="empty"><strong>Edit satu folder, tempel overlay sekaligus</strong><p class="small">Buka folder RAW atau JPEG, pakai preset, rapikan satu per satu, lalu tempel overlay. Semua diproses di perangkat Anda, tidak ada foto yang diunggah.</p>
+    <div><button class="btn lime" data-pick="fD">Buka folder</button><button class="btn" data-pick="fP">Pilih foto</button></div></div>
+   <canvas id="cv" hidden aria-label="Pratinjau foto"></canvas>
+   <div class="wait" id="wait" hidden role="status"></div>
+  </div>
+  <div class="acts" id="actE" hidden>
+   <label class="z"><span class="small">Luruskan</span><input type="range" id="ang" min="-15" max="15" step="0.1" value="0"><output id="angO">0°</output></label>
+   <button class="btn" id="rot"><svg class="i" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 3v5h-5"/></svg>Putar</button>
+   <button class="btn" id="flip">Cermin</button>
+  </div>
+  <div class="acts" id="actO" hidden>
+   <label class="z"><span class="small">Zoom</span><input type="range" id="zoom" min="100" max="400" value="100"></label>
+   <button class="btn" id="reset">Atur ulang posisi</button>
+   <button class="btn" id="same">Samakan ke semua</button>
+  </div>
+ </section>
+ <section class="card strip">
+  <div class="sh"><h2 id="count">Foto</h2><span class="grow"></span><button class="btn" id="clear" hidden>Hapus semua</button><button class="btn" data-pick="fP">Tambah foto</button><button class="btn lime" data-pick="fD">Buka folder</button></div>
+  <div class="chips" id="flt" hidden></div>
+  <div class="ths" id="ths"></div>
+  <p class="small" id="hint" style="padding:0 4px">CR2, CR3, NEF, ARW, RAF, ORF, RW2, DNG, JPEG, PNG, WebP. Jika di folder ada file .xmp dari Lightroom, edit di dalamnya ikut dipakai.</p>
+ </section>
+</main>
+
+<style>
+.side{position:sticky;top:12px;display:grid;grid-template-rows:minmax(0,1fr) auto;max-height:calc(100vh - 24px)}
+.scr{overflow-y:auto;padding:14px;scrollbar-width:thin;border-radius:24px}
+.pane{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.pcs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pc{position:relative}
+.pc>.o{width:100%;border-radius:14px;border:3px solid transparent;padding:0;display:grid;gap:3px;font-size:12.5px;line-height:1.25;font-weight:600;text-align:center}
+.pc canvas,.pc .ph{width:100%;aspect-ratio:1;object-fit:cover;border-radius:11px;background:var(--soft);display:block}
+.pc>.o span{overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere;padding:0 2px 4px}
+.pc>.o[aria-pressed=true]{border-color:var(--on);background:light-dark(#f6fde0,#1d2b2e)}
+.pc .x{position:absolute;right:0;top:0;width:34px;height:34px;display:grid;place-items:center}.pc .x svg{background:rgba(10,18,36,.75);color:#fff;border-radius:50%;padding:4px;width:22px;height:22px}
+details{border-top:1px solid var(--line)}details:first-of-type{border-top:0}
+summary{list-style:none;cursor:pointer;min-height:46px;display:flex;align-items:center;gap:8px;font-weight:700}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";width:8px;height:8px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 5px 4px auto}details[open]>summary::after{transform:rotate(-135deg);margin-bottom:-4px}
+summary i{width:8px;height:8px;border-radius:50%;background:var(--on)}
+details>div{padding-bottom:12px;display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 64px;align-items:center;column-gap:8px}
+.sl label{font-size:14px;font-weight:600}.sl input[type=range]{grid-column:1/-1}
+.sl input[type=text]{width:64px;min-height:30px;border-radius:9px;border:1px solid transparent;background:none;text-align:right;padding:0 6px;font-size:16px;font-variant-numeric:tabular-nums;color:var(--mute)}
+.sl input[type=text]:hover,.sl input[type=text]:focus{border-color:var(--line);background:var(--bg);color:var(--ink)}
+.hist{width:100%;height:84px;border-radius:14px;background:#0b1428;display:block}
+.btns{display:flex;flex-wrap:wrap;gap:8px}.btns .btn{flex:1 1 auto;padding:8px 12px;font-size:14px;box-shadow:none;background:var(--soft)}.btns .btn.lime,.btns .btn[aria-pressed=true]{background:var(--lime)}
+.crv{width:100%;aspect-ratio:1;border-radius:14px;background:#0b1428;touch-action:none;display:block;cursor:crosshair}
+.dots{display:flex;justify-content:space-between}.dots button{width:36px;height:40px;display:grid;place-items:center}.dots button i{width:26px;height:26px;border-radius:50%;border:3px solid var(--card);outline:2px solid transparent}.dots button[aria-pressed=true] i{outline-color:var(--ink)}
+.f{display:grid;gap:4px}.f>span,.f>label{display:flex;justify-content:space-between;font-size:14px;font-weight:600}
+output{color:var(--mute);font-variant-numeric:tabular-nums;min-width:42px;text-align:right}
+select,.txt{width:100%;min-height:44px;border-radius:14px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px}
+.sizes{padding-top:4px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.sizes button{position:relative;border-radius:14px;background:var(--soft);display:grid;justify-items:center;gap:1px;padding:9px 2px 6px;line-height:1.25}
+.sizes button[aria-pressed=true]{background:var(--lime);color:var(--limeink)}
+.sizes .sq{height:24px;display:grid;place-items:center}.sizes i{border:2px solid currentColor;border-radius:3px;display:block}
+.sizes b{font-size:14px;font-weight:700}.sizes small{font-size:12px;color:var(--mute)}.sizes [aria-pressed=true] small{color:inherit}
+.sizes em{position:absolute;right:-4px;top:-6px;border:2px solid var(--card);box-sizing:content-box;min-width:9px;height:20px;border-radius:99px;background:var(--solid);color:var(--solidink);font-weight:700;font-style:normal;font-size:12px;line-height:20px;text-align:center;padding:0 5px}
+.ovs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ov>button{width:100%;height:100%;border-radius:14px;border:3px solid transparent;background:var(--soft);padding:5px 5px 7px;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:5px;justify-items:center;align-items:center;font-size:13px;font-weight:600;line-height:1.25}
+.ov>button[aria-pressed=true]{border-color:var(--on);background:light-dark(#f6fde0,#1d2b2e)}
+.ov canvas{display:block;max-width:100%;max-height:170px;border-radius:9px}.ov span:not(.bx){overflow-wrap:anywhere}.ov small{color:var(--mute);font-size:12px}
+.add>button{border:2px dashed var(--line);background:none;min-height:112px}
+.use{display:grid;grid-template-columns:58px minmax(0,1fr);align-items:center;gap:8px}.use label{font-weight:700;font-size:14px}
+.sub{border-top:1px solid var(--line);padding-top:12px}
+.pos{flex:none;display:grid;grid-template-columns:repeat(3,44px);gap:4px}
+.pos button{height:44px;border-radius:12px;background:var(--soft);display:grid;place-items:center}
+.pos button::after{content:"";width:9px;height:9px;border-radius:50%;background:var(--mute)}
+.pos button[aria-pressed=true]{background:var(--lime)}.pos button[aria-pressed=true]::after{background:#111d38;width:14px;height:14px}
+.two{display:flex;gap:14px;align-items:center}
+.note{background:light-dark(#fff3d1,#3a3115);border-radius:14px;padding:10px 12px;font-size:13px}
+.multi{display:flex;flex-wrap:wrap;gap:6px}
+.multi button{min-height:40px;border-radius:99px;padding:0 13px;background:var(--soft);font-weight:600;font-size:14px}
+.multi button[aria-pressed=true]{background:var(--lime);color:var(--limeink)}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:14px}.chk input{width:20px;height:20px;accent-color:light-dark(#111d38,#c8f53c);flex:none}
+.go{display:grid;gap:8px;border-top:1px solid var(--line);padding:12px 14px}
+.go .btn{width:100%}.bar{height:8px;border-radius:9px;background:var(--soft);overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--lime)}
+#msg:empty{display:none}#msg.bad{color:var(--bad)}
+@media(max-width:900px){
+ .app{grid-template-columns:minmax(0,1fr);padding:6px 10px 150px;gap:10px}.left{display:contents}
+ .stage{position:sticky;top:0;z-index:4;border-radius:0 0 22px 22px;padding:8px;margin:0 -10px}.top{padding-bottom:6px}.view{height:35vh;min-height:210px}#nextS{display:none!important}.go:not(:has(>:not([hidden]):not(#msg:empty):not(#nextS))){display:none}
+ .pane>.acts{padding:0}#clear{order:5}
+ .strip{order:1}.side{order:2;position:static;max-height:none;display:block}.scr{overflow:visible}
+ .strip #ths{padding-bottom:0}.acts{padding-top:6px}.acts .btn{min-height:40px;padding:6px 12px;font-size:14px}
+ #steps{position:fixed;inset:auto 0 0 0;z-index:6;background:var(--card);border-top:1px solid var(--line);padding:4px 8px calc(4px + env(safe-area-inset-bottom,0px));justify-content:space-around}
+ #steps button{flex:1;flex-direction:column;gap:1px;font-size:12px;padding:5px 4px;justify-content:center;border-radius:14px}
+ .go{position:fixed;inset:auto 0 calc(61px + env(safe-area-inset-bottom,0px)) 0;background:var(--card);padding:8px 14px;z-index:5;grid-template-columns:1fr 1fr;box-shadow:0 -6px 20px rgba(10,20,50,.12)}.go .bar,.go #msg,.go #stop,.go #nextS,.go #all{grid-column:1/-1}
+ .row1{padding:10px 10px 4px;min-height:58px}
+}
+@media(max-width:480px){.btn{padding:8px 14px;font-size:14px}h1{font-size:16px}}
+</style>
+<aside class="card side" id="side"><div class="scr" id="scr">
+ <div class="pane" data-p="preset">
+  <div class="f"><span>Terapkan preset ke</span><div class="seg" id="scope"><button data-v="one">Foto ini</button><button data-v="flag">Ditandai</button><button data-v="all">Semua</button></div></div>
+  <div class="btns"><button class="btn" data-pick="fX">Impor preset</button><button class="btn" id="savePre">Simpan edit jadi preset</button></div>
+  <form class="two" id="nameF" hidden><input class="txt" id="nameI" maxlength="50" placeholder="Nama preset" aria-label="Nama preset"><button class="btn lime">Simpan</button></form>
+  <div class="sl" id="amtW" hidden><label for="amt" id="amtL">Kekuatan</label><output id="amtO"></output><input type="range" id="amt" min="0" max="200"></div>
+  <p class="note" id="preWarn" hidden></p>
+  <div id="pres"></div>
+  <p class="small">Preset Lightroom yang bisa diimpor: .xmp, .lrtemplate, .dng, atau .zip berisi file-file itu. Hasilnya dibuat semirip mungkin, tetapi tidak persis sama dengan Lightroom. Masker dan profil warna Adobe tidak ikut.</p>
+ </div>
+ <div class="pane" data-p="edit" hidden>
+  <canvas class="hist" id="hist" width="352" height="84" aria-label="Histogram"></canvas>
+  <div class="btns"><button class="btn" id="auto">Otomatis</button><button class="btn" id="wb" aria-pressed="false">Pipet putih</button><button class="btn" id="bw" aria-pressed="false">Hitam putih</button></div>
+  <div id="groups"></div>
+  <div class="f"><label for="raw">Sumber edit foto RAW</label><select id="raw"><option value="full">Data RAW, kualitas terbaik</option><option value="cam">JPEG dari kamera, lebih cepat</option></select></div>
+  <p class="note" id="rawNote" hidden></p>
+ </div>
+ <div class="pane" data-p="overlay" hidden>
+  <h2>1. Pilih rasio</h2>
+  <div class="sizes" role="group" aria-label="Rasio"></div>
+  <div class="sub"><h2>2. Pilih overlay <span id="ovFor"></span></h2><p class="small" id="ovHint"></p></div>
+  <div class="ovs" id="ovs"></div>
+  <div class="pane" id="lgW" hidden><h3>Logo untuk semua ukuran</h3><div class="ovs" id="lgs"></div></div>
+  <p class="note" id="warn" hidden></p>
+  <div class="pane sub" id="ovset" hidden>
+   <h2 id="ovNow"></h2>
+   <div class="f"><label for="onm">Nama jenis</label><input type="text" class="txt" id="onm" maxlength="30"></div>
+   <div class="f"><label for="okat">Masuk ke rasio</label><select id="okat"></select></div>
+   <div class="seg" id="mode"><button data-v="frame">Bingkai penuh</button><button data-v="logo">Logo</button></div>
+   <div class="f" id="fFit"><label for="ofit">Jika rasio tidak sama</label><select id="ofit"><option value="stretch">Tarik sampai pas</option><option value="cover">Isi penuh, tepi terpotong</option><option value="contain">Tampil utuh</option></select></div>
+   <div class="two" id="fPos"><div class="pos" id="pos" role="group" aria-label="Posisi logo"></div><p class="small">Pilih titik, atau seret logo langsung di pratinjau.</p></div>
+   <div class="f" id="fSize"><label for="osize">Ukuran <output id="osizeO"></output></label><input type="range" id="osize" min="3" max="100"></div>
+   <div class="f" id="fMar"><label for="omar">Jarak dari tepi <output id="omarO"></output></label><input type="range" id="omar" min="0" max="15" step="0.5"></div>
+   <div class="f"><label for="oop">Ketebalan <output id="oopO"></output></label><input type="range" id="oop" min="5" max="100"></div>
+   <button class="btn" id="odel">Hapus overlay ini</button>
+  </div>
+  <div class="f sub"><span>Foto di dalam ukuran</span><div class="seg" id="fit"><button data-v="cover">Isi penuh</button><button data-v="contain">Tampil utuh</button></div></div>
+  <div class="f" id="fBg"><label for="bg">Latar sisa ruang</label><select id="bg"><option value="blur">Blur dari foto</option><option value="#ffffff">Putih</option><option value="#000000">Hitam</option><option value="#0f1a30">Navy</option></select></div>
+  <label class="chk"><input type="checkbox" id="guide">Tampilkan batas grid profil Instagram (3:4)</label>
+ </div>
+ <div class="pane" data-p="unduh" hidden>
+  <div class="f"><span>Rasio utama</span><div class="sizes" role="group" aria-label="Rasio utama"></div></div>
+  <div class="f"><span>Sekalian buat ukuran lain</span><div class="multi" id="multi"></div></div>
+  <div class="f"><span>Overlay yang dipakai</span><div class="pane" id="useOv" style="gap:8px"></div></div>
+  <div class="f"><label for="res">Resolusi</label><select id="res"><option value="1080">Instagram, lebar 1080 px</option><option value="2160">Tajam, lebar 2160 px</option><option value="0">Maksimal dari foto asli</option></select><p class="small" id="resI"></p></div>
+  <div class="f"><label for="fmt">Format</label><select id="fmt"><option value="jpeg">JPEG</option><option value="png">PNG</option></select></div>
+  <div class="f" id="fQ"><label for="q">Kualitas JPEG <output id="qO"></output></label><input type="range" id="q" min="60" max="100"></div>
+  <div class="f"><label for="suf">Akhiran nama file</label><input type="text" class="txt" id="suf" maxlength="40"></div>
+  <div class="f" id="fDest" hidden><label for="dest">Simpan sebagai</label><select id="dest"><option value="zip">Satu file ZIP</option><option value="dir">Langsung ke folder</option></select></div>
+ </div></div>
+ <div class="go"><div class="bar" id="bar" hidden><i></i></div><p class="small" id="msg" role="status"></p>
+  <button class="btn lime" id="nextS">Lanjut</button>
+  <button class="btn" id="one">Unduh foto ini</button><button class="btn" id="flagD">Unduh ditandai</button><button class="btn lime" id="all">Unduh semua</button><button class="btn" id="stop" hidden>Hentikan</button></div>
+</aside>
+</div>
+<input type="file" id="fP" multiple hidden accept="image/*,.cr2,.cr3,.crw,.nef,.nrw,.arw,.sr2,.srf,.dng,.raf,.orf,.rw2,.pef,.srw,.raw,.3fr,.iiq,.erf,.mrw,.rwl,.gpr,.kdc,.dcr,.xmp"><input type="file" id="fD" multiple hidden webkitdirectory>
+<input type="file" id="fO" multiple hidden accept="image/png,image/webp,image/svg+xml"><input type="file" id="fX" multiple hidden accept=".xmp,.lrtemplate,.dng,.zip">
+
+<!-- JSZip 3.10.1 (MIT) -->
+<script>/*JSZIP*/</script>
+<!-- Pembaca RAW: LibRaw 0.22.3 (LGPL-2.1 / CDDL-1.0, github.com/LibRaw/LibRaw), dengan zlib dan libjpeg-turbo, dikompilasi ke WebAssembly. Dijalankan di Web Worker. -->
+<script type="text/plain" id="lr">/*LRJS*/</script>
+<script>
+{
+/*ENGINE*/
+/*APP*/
+}
+</script>
+</body>
+</html>
